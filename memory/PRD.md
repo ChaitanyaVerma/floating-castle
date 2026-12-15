@@ -11,6 +11,7 @@ Static page served at /game/index.html (frontend/public/game). The React root sh
 - 2026-12-15: First version (pond and table scene).
 - 2026-12-15: Redesigned as a floating sky castle (clouds, sky lanterns, waterfalls, giant dice, route across levels).
 - 2026-12-15: Rebuilt the layout to match the reference images: a compact stacked mass with a high terrace and domed tower, a mid ledge with a colonnade, a three-storey hall with the tree beside it, and lower islands holding the pond and the route start. The route is now 21 squares.
+- 2026-12-15: Added filler scenery (not part of the board): 7 extra terraces with houses, towers, trees and hanging foliage to make the castle look bigger.
 
 ## Backlog
 - P1: real-GPU fps check with ../shot.sh; denser detail (more balconies, wooden walkways)

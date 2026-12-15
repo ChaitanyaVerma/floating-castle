@@ -12,6 +12,7 @@ Click the giant ivory dice on the centre pedestal, or wait about 8 s. It leaps u
 - **Lower-right island** (y=-4): the start of the route (red square), two turrets, and the route stairs up to the courtyard.
 - **Islands**: every platform rests on a tapering floating rock island with loose bobbing stones. Two Escher-like clusters of tall stone columns sit at the back-left and right, one with a waterfall. A second waterfall pours from the courtyard edge.
 - **Pegs**: red and blue knight pegs on round bases stand on every level.
+- **Filler scenery** (not part of the board): seven extra terraces fill the gaps so the castle reads as one big mass. They are a front garden island with a cottage and trees, a right terrace with a tower, a tall back wall with two towers, a bell tower and two houses behind the domed terrace, a cottage terrace at the back-left and a hanging garden on the far left. Clumps of foliage and vines hang from the main platform corners.
 
 ## Files
 - `index.html`, `style.css`: import map, full-window canvas, no text or UI.
@@ -30,7 +31,7 @@ Everything is generated in code. There are no images, textures, models, sounds o
 - `?still=S` simulates S seconds, renders one frame and stops. It is used for screenshots without a GPU.
 
 ## Known problems
-- The `./three` folder is the official three.js r170 npm package. Unused third-party files were removed because the project's linter rejected them: `examples/jsm/animation/MMDPhysics.js`, plus `examples/jsm/libs/rhino3dm/`, `libs/draco/`, `libs/basis/` and `libs/ammo.wasm.*`. Nothing in this scene uses them. If you copy in your own original `./three` folder instead, it works the same.
+- The `./three` folder is the official three.js r170 npm package. Unused third-party files were removed because the project's linter rejected them: `examples/jsm/animation/MMDPhysics.js` and the whole `examples/jsm/libs/` folder. Nothing in this scene uses them. If you copy in your own original `./three` folder instead, it works the same.
 - `../shot.sh` and a GPU were not available in this environment. Screenshots in `./shots` were taken in software-rendered headless Chrome, so the real 1920x1080 frame rate on an M-series Mac has not been measured. The pixel ratio is capped at 1.25 and drops automatically if the frame rate falls below 40 fps.
 - Banner cloth is animated on the CPU each frame. This is cheap for about 15 banners.
 - The camera drift slowly circles the castle, so after a few minutes the view shows its other sides.

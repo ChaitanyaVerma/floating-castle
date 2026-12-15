@@ -507,6 +507,76 @@ export function createCastle() {
     rockIsland({ x0: cx - 1.4, x1: cx + 1.4, z0: cz - 1.4, z1: cz + 1.4, top: yBottom + 0.6, thick: 0.6 }, 4);
     return best;
   }
+  // =================== Filler scenery (not part of the board) ===================
+  // Extra terraces, houses, towers and trees that fill the gaps so the castle reads as one big mass.
+  const trunkGeo = new THREE.CylinderGeometry(0.07, 0.12, 1, 7);
+  function smallTree(x, y, z, s = 1) {
+    const t = new THREE.Mesh(trunkGeo, mats.bark);
+    t.scale.set(s, 1.1 * s, s);
+    t.position.set(x, y + 0.55 * s, z);
+    group.add(t);
+    for (let i = 0; i < 9; i++) leaves.push({ x: x + range(-0.45, 0.45) * s, y: y + (1.1 + range(-0.1, 0.6)) * s, z: z + range(-0.45, 0.45) * s,
+      s: range(0.28, 0.42) * s, c: tint(pick([0x5f9a35, 0x6fae3c, 0x4f8a2e, 0x7dba45]), 0.08) });
+  }
+  function house(cx, cz, y, w, d, h, nx = 0, nz = 1) {
+    brickBox(B, cx, cz, w, d, y - 0.1, y + h);
+    const r = new THREE.Mesh(roofGeo, mats.roof);
+    r.scale.set(w * 0.78, 0.8, d * 0.78);
+    r.position.set(cx, y + h + 0.4, cz);
+    group.add(r);
+    B.add(cx + nx * (w / 2 + 0.01), y + 0.35, cz + nz * (d / 2 + 0.01), nz ? 0.32 : 0.04, 0.7, nx ? 0.32 : 0.04, dark());
+    B.add(cx + nx * (w / 2 + 0.01) + nz * w * 0.3, y + h * 0.7, cz + nz * (d / 2 + 0.01) + nx * d * 0.3, nz ? 0.22 : 0.04, 0.26, nx ? 0.22 : 0.04, dark());
+  }
+  function garden(p, { trees = [], houses = [], rail = true, layers = 5 } = {}) {
+    platform(p, { layers, ivy: 10 });
+    if (rail) railRect(p, {});
+    trees.forEach(([x, z, s]) => smallTree(x, p.top, z, s));
+    houses.forEach(([x, z, w, d, h, nx, nz]) => house(x, z, p.top, w, d, h, nx, nz));
+    for (let k = 0; k < 8; k++) bush(range(p.x0 + 0.4, p.x1 - 0.4), p.top, range(p.z0 + 0.4, p.z1 - 0.4), 0.25, 6);
+    // foliage spilling over the corners
+    for (const [x, z] of [[p.x0, p.z1], [p.x1, p.z1], [p.x1, p.z0]]) bush(x, p.top - 0.5, z, 0.45, 14);
+  }
+  // front-middle garden island below the courtyard
+  const GF = { x0: -1.8, x1: 3.0, z0: 5.4, z1: 9.0, top: -6.2, thick: 1.0 };
+  garden(GF, { trees: [[2.2, 6.1, 1.2], [-1.0, 8.3, 1.0], [2.4, 8.4, 0.8]], houses: [[0.4, 7.4, 1.6, 1.2, 1.1, 0, 1]] });
+  addLantern(GF.x0 + 0.1, GF.top + 0.6, GF.z1 - 0.1);
+  for (const x of [-1.2, 2.4]) B.add(x, (GF.top + -1.4) / 2, 4.9, 0.5, -1.4 - GF.top, 0.5, sand()); // pillars up to the courtyard
+  // right terrace between the hall and the lower-right island
+  const GR = { x0: CH, x1: 7.6, z0: -4.6, z1: -2.0, top: -1.4, thick: 1.0 };
+  garden(GR, { trees: [[5.0, -2.9, 1.1]], houses: [] });
+  tower(6.7, -3.4, 1.1, GR.top - 0.2, GR.top + 2.6);
+  addBanner(7.27, GR.top + 2.3, -3.4, 1, 0, 0.4, 0.7);
+  // big back wall with two tall towers behind the hall (extends the silhouette)
+  const GB = { x0: -3.6, x1: 3.6, z0: -11.0, z1: -8.4, top: 1.2, thick: 1.6 };
+  platform(GB, { layers: 6, ivy: 12 });
+  tower(-2.5, -9.9, 1.5, GB.top - 0.2, GB.top + 6.4);
+  tower(2.6, -9.8, 1.3, GB.top - 0.2, GB.top + 4.6);
+  brickRun(B, 'x', -1.75, 1.95, -9.7, GB.top, GB.top + 2.8, 0.5);
+  for (let x = -1.6; x < 1.9; x += 0.64) B.add(x, GB.top + 2.95, -9.7, 0.32, 0.3, 0.5, sand());
+  for (const x of [-0.9, 0.9]) { B.add(x, GB.top + 1.8, -9.44, 0.3, 0.5, 0.04, dark()); }
+  addBanner(-2.5, GB.top + 5.6, -9.13, 0, 1, 0.5, 0.95);
+  addBanner(2.6, GB.top + 3.9, -9.13, 0, 1, 0.45, 0.8);
+  for (let k = 0; k < 8; k++) strand(range(-1.6, 1.8), GB.top + 2.8, -9.44, 0, 1, range(0.8, 2.4));
+  smallTree(-3.2, GB.top, -8.7, 1.0);
+  // left-back terrace with a cottage (beside the upper-left terrace)
+  const GL = { x0: -11.0, x1: -8.4, z0: -4.2, z1: -1.6, top: 0.6, thick: 1.0 };
+  garden(GL, { trees: [[-10.3, -2.3, 1.1]], houses: [[-9.4, -3.4, 1.2, 1.0, 1.0, 1, 0]] });
+  // hanging garden on the far left, below the mid ledge
+  const GH = { x0: -11.0, x1: -8.4, z0: 2.0, z1: 5.8, top: -3.2, thick: 1.0 };
+  garden(GH, { trees: [[-10.2, 2.9, 1.2], [-9.6, 4.9, 0.9]], houses: [[-10.1, 4.2, 1.0, 1.0, 0.9, 1, 0]] });
+  // extra foliage clumps hanging from the main platforms
+  for (const [x, y, z] of [[-4.2, 0, 4.2], [4.2, 0, 4.2], [-8.4, -1.6, 6.6], [9.0, -4.0, 4.2], [9.0, -4.0, -1.8], [-2.4, -4.6, 10.2], [-8.4, 3.0, 1.2]]) {
+    bush(x, y - 0.4, z, 0.5, 16);
+    for (let k = 0; k < 4; k++) strand(x + range(-0.4, 0.4), y - 0.1, z + range(-0.4, 0.4), 0, 0, range(1.0, 2.2));
+  }
+  // back-middle blocks behind the upper-left terrace: a bell tower and a stepped house
+  const GC = { x0: -4.2, x1: -1.2, z0: -8.4, z1: -4.2, top: 2.0, thick: 2.2 };
+  garden(GC, { trees: [[-1.8, -4.9, 0.9]], houses: [[-3.2, -6.6, 1.4, 1.6, 1.3, 1, 0]], layers: 6 });
+  tower(-2.2, -7.6, 1.0, GC.top - 0.2, GC.top + 4.4);
+  addBanner(-2.2, GC.top + 4.0, -7.08, 0, 1, 0.38, 0.7);
+  const GD = { x0: -8.4, x1: -4.2, z0: -8.4, z1: -4.2, top: 3.4, thick: 2.4 };
+  garden(GD, { trees: [[-5.0, -5.0, 1.2], [-7.6, -7.4, 1.0]], houses: [[-6.2, -6.8, 1.8, 1.6, 1.6, 0, 1]], layers: 6 });
+
   columnCluster(-9.9, -5.6, 6.5, -3.0);
   const rc = columnCluster(6.4, -6.2, 2.0, -5.5);
   waterfalls.push({ x: rc[0], y: rc[1] + 0.1, z: rc[2] + 0.45, nx: 0, nz: 1, width: 0.28, len: 7 });
