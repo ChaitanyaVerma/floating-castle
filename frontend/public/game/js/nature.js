@@ -110,7 +110,7 @@ export function createNature(scene, castle) {
   const capMat = new THREE.MeshStandardMaterial({ color: 0x6a1b14, roughness: 0.6 });
   const floaters = [];
   const lights = [];
-  const skySpots = [[-20, 6, 2], [12, -1, -7], [-6, 4, -14], [14, -5, 10], [-18, -6, -12], [6, 6, 15], [-3, -8, 16]];
+  const skySpots = [[-20, 6, 2], [12, -1, -7], [-6, 4, -14], [14, -5, 10], [-18, -6, -12], [16, 7, -2], [-2, -11, 22]];
   skySpots.forEach(([x, y, z], i) => {
     const l = paperLantern(lanternMat, capMat);
     l.scale.setScalar(1.6);

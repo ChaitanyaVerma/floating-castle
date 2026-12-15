@@ -1,17 +1,17 @@
 # Floating Castle Dice Kingdom
 
 A full-screen three.js (r170) scene of a multi-level castle board game floating in the sky above the clouds. Its layout follows the user's isometric reference images, with Escher-style stairs and bridges.
-Click the giant ivory dice on the centre pedestal, or wait about 8 s. It leaps up, tumbles and lands showing a face from 1 to 6, then the red knight peg hops that many squares. Its route starts at the lower-right wing, climbs the stairs into the courtyard and runs around to the pedestal. At the goal the peg jumps three times with a glow pulse, then leaps back to the start. The game loops forever.
+Click the giant ivory dice on the centre pedestal, or wait about 8 s. It leaps up, tumbles and lands showing a face from 1 to 6, then the red knight peg hops that many squares. Its route starts at the lower-right island, climbs the stairs into the courtyard and runs around to the pedestal. At the goal the peg jumps three times with a glow pulse, then leaps back to the start. The game loops forever.
 
-## Layout (castle.js)
-- **Courtyard** (centre, y=0): a 7x7 grid of tiles, a stepped gold-trimmed pedestal with corner lantern pillars, a gold floor frame, railings, banners and guard pegs.
-- **Upper-left wing**: a keep with a teal dome, a stone archway over the stairs, a water channel and a waterfall.
-- **Upper-right wing**: a two-storey colonnade hall with a ladder, and an ancient tree with a twisted double trunk, roots draping over the edge, hanging vines and a waterfall.
-- **Lower-left wing**: a reflective lily pond (Reflector water with ripples, lily pads, flowers, mossy stones and two floating lanterns) that spills off the edge as a waterfall, plus a small tower.
-- **Lower-right wing**: the start of the route (red square) and two turrets.
-- **Connections**: four stone staircases on support pillars join each wing to the courtyard. A stone bridge runs behind (upper-left to upper-right, passing under the hall), and a wooden bridge runs in front (lower-left to lower-right).
-- **Islands**: every platform rests on a tapering floating rock island with loose bobbing stones. Two clusters of tall stone columns, one with a waterfall, fill the side gaps.
-- **Pegs**: red and blue knight pegs on round bases stand on several levels.
+## Layout (castle.js): compact and stacked, following the reference images
+- **Courtyard** (centre, y=0): a 7x7 grid of tiles, a stepped gold-trimmed pedestal for the giant dice with corner lantern pillars, a gold floor frame, railings, banners and guard pegs.
+- **Upper-left terrace** (y=3): a tall tower with a teal dome, a stone archway with lanterns and a waterfall off the side. A big staircase climbs to it from the courtyard and passes over the mid ledge on support columns.
+- **Mid ledge** (left, y=-1.6): a colonnade and a blue knight. Short stairs come down from the courtyard, and a long stair continues down to the lower-left island.
+- **Upper-right hall**: three storeys (an open colonnade, a walled first floor with windows, a balcony and wooden awnings, and a roof terrace with a corner tower), with outside stairs and a ladder. The ancient tree grows at its right side, with roots draping over the edge.
+- **Lower-left island** (y=-4.6): a reflective lily pond (ripples, lily pads, flowers, stones and floating lanterns) that spills off the edge as a waterfall, plus a small tower.
+- **Lower-right island** (y=-4): the start of the route (red square), two turrets, and the route stairs up to the courtyard.
+- **Islands**: every platform rests on a tapering floating rock island with loose bobbing stones. Two Escher-like clusters of tall stone columns sit at the back-left and right, one with a waterfall. A second waterfall pours from the courtyard edge.
+- **Pegs**: red and blue knight pegs on round bases stand on every level.
 
 ## Files
 - `index.html`, `style.css`: import map, full-window canvas, no text or UI.
@@ -30,7 +30,7 @@ Everything is generated in code. There are no images, textures, models, sounds o
 - `?still=S` simulates S seconds, renders one frame and stops. It is used for screenshots without a GPU.
 
 ## Known problems
-- The `./three` folder is the official three.js r170 npm package. Two unused files (`examples/jsm/animation/MMDPhysics.js` and `examples/jsm/libs/rhino3dm/`) were removed because the project's linter rejected them. Nothing in this scene uses them. If you copy in your own original `./three` folder instead, it works the same.
+- The `./three` folder is the official three.js r170 npm package. Unused third-party files were removed because the project's linter rejected them: `examples/jsm/animation/MMDPhysics.js`, plus `examples/jsm/libs/rhino3dm/`, `libs/draco/`, `libs/basis/` and `libs/ammo.wasm.*`. Nothing in this scene uses them. If you copy in your own original `./three` folder instead, it works the same.
 - `../shot.sh` and a GPU were not available in this environment. Screenshots in `./shots` were taken in software-rendered headless Chrome, so the real 1920x1080 frame rate on an M-series Mac has not been measured. The pixel ratio is capped at 1.25 and drops automatically if the frame rate falls below 40 fps.
 - Banner cloth is animated on the CPU each frame. This is cheap for about 15 banners.
 - The camera drift slowly circles the castle, so after a few minutes the view shows its other sides.

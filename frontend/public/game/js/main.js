@@ -68,7 +68,7 @@ const game = createGame({ dice, peg, path: board.pathPoints, onFanfare: () => { 
 
 // ---------- Camera + controls: slow automatic drift that resumes after the viewer lets go ----------
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, -0.6, 0);
+controls.target.set(0, -0.2, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
@@ -79,7 +79,7 @@ controls.maxPolarAngle = 1.45;
 controls.rotateSpeed = 0.6;
 controls.zoomSpeed = 0.8;
 // 35 degrees down, three-quarter view, like the isometric reference.
-const startSph = new THREE.Spherical(68, THREE.MathUtils.degToRad(55), Math.PI / 4);
+const startSph = new THREE.Spherical(58, THREE.MathUtils.degToRad(55), Math.PI / 4);
 camera.position.setFromSpherical(startSph).add(controls.target);
 controls.update();
 

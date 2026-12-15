@@ -17,14 +17,16 @@ function tint(hex, v = 0.07) {
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 const sand = () => tint(pick(SAND));
 
-// The courtyard: 7x7 squares of 1.2, top at y = 0. Wings sit 3 units away on each side.
-const CELL = 1.2, CH = 4.2, GAP = 3;
+// The courtyard: 7x7 squares of 1.2, top at y = 0.
+const CELL = 1.2, CH = 4.2;
 const W = {
   C: { x0: -CH, x1: CH, z0: -CH, z1: CH, top: 0, thick: 1.4 },
-  UL: { x0: -CH - GAP - 3.5, x1: -CH - GAP, z0: -3, z1: 3, top: 2.6, thick: 1.2 },
-  UR: { x0: -3, x1: 3, z0: -CH - GAP - 3.5, z1: -CH - GAP, top: 3.6, thick: 1.2 },
-  LL: { x0: -3, x1: 3, z0: CH + GAP, z1: CH + GAP + 3.5, top: -2.4, thick: 1.2 },
-  LR: { x0: CH + GAP, x1: CH + GAP + 3.5, z0: -3, z1: 3, top: -3.2, thick: 1.2 },
+  // Compact, stacked layout like the reference: every wing touches the courtyard.
+  UL: { x0: -8.4, x1: -CH, z0: -CH, z1: 1.2, top: 3.0, thick: 5.8 },     // high terrace with the domed tower
+  LEDGE: { x0: -8.4, x1: -CH, z0: 1.2, z1: 6.6, top: -1.6, thick: 1.2 }, // mid ledge under the big stair
+  UR: { x0: -1.2, x1: CH, z0: -8.4, z1: -CH, top: 0, thick: 1.4 },       // three-storey hall
+  LL: { x0: -8.4, x1: -2.4, z0: 6.6, z1: 10.2, top: -4.6, thick: 1.2 },  // lower-left island with the pond
+  LR: { x0: CH, x1: 9.0, z0: -1.8, z1: CH, top: -4.0, thick: 1.2 },      // lower-right island, route start
 };
 
 // Staggered bricks along X or Z.
@@ -136,7 +138,7 @@ export function createCastle() {
       B.add(x, p.top - 0.1, z, cw - 0.05, 0.2, cd - 0.05, col || tint(pick(SAND)));
       if (rand() < 0.07) bush(x + cw / 2, p.top - 0.02, z + cd / 2, 0.08, 3); // weeds between tiles
     }
-    rockIsland(p, layers);
+    if (layers) rockIsland(p, layers);
     for (let k = 0; k < ivy; k++) {
       const side = Math.floor(rand() * 4);
       const [nx2, nz2] = [[1, 0], [-1, 0], [0, 1], [0, -1]][side];
@@ -177,7 +179,7 @@ export function createCastle() {
   }
 
   // Stairs (or a flat walkway when y0 == y1) along an axis, with side walls and support pillars.
-  function stairs(axis, a0, a1, c, y0, y1, width, { wood = false, supports = 1, drop = 2.5 } = {}) {
+  function stairs(axis, a0, a1, c, y0, y1, width, { wood = false, supports = 1, drop = 2.5, floor } = {}) {
     const dy = y1 - y0, n = Math.abs(dy) < 0.01 ? Math.max(1, Math.round(Math.abs(a1 - a0) / 0.6)) : Math.max(1, Math.round(Math.abs(dy) / 0.27));
     const run = (a1 - a0) / n, tops = [];
     const pal = wood ? WOOD : CREAM;
@@ -195,11 +197,12 @@ export function createCastle() {
     }
     for (let k = 1; k <= supports; k++) {
       const [a, top] = tops[Math.floor((k / (supports + 1)) * n)];
-      const yb = top - 0.5, h = drop;
+      const yb = top - 0.5, h = floor !== undefined ? yb - floor : drop;
+      if (h < 0.3) continue;
       if (axis === 'x') B.add(a, yb - h / 2, c, 0.42, h, 0.42, tint(pick(SAND)));
       else B.add(c, yb - h / 2, a, 0.42, h, 0.42, tint(pick(SAND)));
       const px = axis === 'x' ? a : c, pz = axis === 'x' ? c : a;
-      B.add(px, yb - h - 0.25, pz, 0.6, 0.5, 0.6, tint(pick(ROCK)));
+      if (floor === undefined) B.add(px, yb - h - 0.25, pz, 0.6, 0.5, 0.6, tint(pick(ROCK)));
       strand(px + 0.22, yb, pz, 1, 0, range(0.6, 1.4));
     }
     return tops;
@@ -266,7 +269,7 @@ export function createCastle() {
   const path = []; // ordered peg path
   const C = W.C;
   const pathKeys = new Set();
-  const courtPath = [[3.6, 0], [3.6, 1.2], [3.6, 2.4], [3.6, 3.6], [2.4, 3.6], [1.2, 3.6], [0, 3.6], [-1.2, 3.6], [-2.4, 3.6], [-2.4, 2.4], [-1.2, 2.4], [0, 2.4]];
+  const courtPath = [[3.6, 3.6], [2.4, 3.6], [1.2, 3.6], [0, 3.6], [-1.2, 3.6], [-2.4, 3.6], [-2.4, 2.4], [-1.2, 2.4], [0, 2.4]];
   courtPath.forEach(([x, z]) => pathKeys.add(`${x.toFixed(1)},${z.toFixed(1)}`));
   let pathIndex = 0;
   const pathColor = () => { const k = pathIndex++; return k % 5 === 4 ? tint(0xe6b552, 0.03) : tint(pick(CREAM), 0.03); };
@@ -303,40 +306,58 @@ export function createCastle() {
     addLantern(sx * 1.65, 0.85, sz * 1.65);
   }
   railRect({ x0: C.x0, x1: C.x1, z0: C.z0, z1: C.z1, top: 0 }, {
-    e: [[-0.8, 0.8]], w: [[-0.8, 0.8]], n: [[1.0, 2.6]], s: [[-2.6, -1.0]],
+    e: [[3.0, 4.2]], w: [[1.3, 2.5], [2.9, 3.9]], n: [[-1.0, 3.0]],
   });
-  for (const [x, z] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6]]) { if (!(x === -3.6 && z === 3.6)) bush(x, 0, z, 0.35, 12); }
+  bush(-3.6, 0, -3.6, 0.35, 12);
   bush(-3.6, 0, 0.4, 0.3, 8);
   // banners hanging on the courtyard's outer walls
-  addBanner(CH + 0.02, -0.2, 2.4, 1, 0); addBanner(CH + 0.02, -0.2, -2.4, 1, 0);
+  addBanner(CH + 0.02, -0.2, 0.6, 1, 0); addBanner(CH + 0.02, -0.2, -2.6, 1, 0);
   addBanner(1.2, -0.2, CH + 0.02, 0, 1); addBanner(3.0, -0.2, CH + 0.02, 0, 1);
-  addBanner(-CH - 0.02, -0.2, -2.4, -1, 0); addBanner(-0.6, -0.2, -CH - 0.02, 0, -1);
+  addBanner(-1.8, -0.2, CH + 0.02, 0, 1);
   pegAt(-3.6, 0, -2.4, 0x2456c4, Math.PI / 2);
-  pegAt(2.4, 0, -2.4, 0xd42a2a, -Math.PI * 0.75);
+  pegAt(-2.4, 0, -3.6, 0xd42a2a, Math.PI * 0.25);
   pegAt(-2.4, 0, 0, 0x2456c4, Math.PI / 2);
 
-  // =================== LOWER RIGHT wing (start of the route) ===================
+  // =================== LOWER RIGHT island (start of the route) ===================
   const LR = W.LR;
-  const lrCells = [10.117, 8.95, 7.783];
-  platform(LR, { tile: (x, z) => (Math.abs(z) < 0.5 && x > LR.x0 ? (Math.abs(x - 10.117) < 0.1 ? tint(0xc8433a, 0.03) : tint(0xf6ead0, 0.03)) : undefined) });
-  lrCells.forEach((x) => path.push(new THREE.Vector3(x, LR.top, 0)));
-  railRect(LR, { w: [[-0.8, 0.8]], s: [[8.4, 9.6]] });
-  tower(10.25, -2.55, 0.9, LR.top - 0.2, LR.top + 1.6);
-  tower(10.25, 2.55, 0.9, LR.top - 0.2, LR.top + 1.6);
-  addBanner(10.7, LR.top + 1.4, -2.55, 1, 0, 0.36, 0.6);
-  addBanner(10.25, LR.top + 1.4, 3.0, 0, 1, 0.36, 0.6);
-  pegAt(8.95, LR.top, -1.9, 0x2456c4, Math.PI);
+  const lrPath = [[6.0, -1.2], [7.2, -1.2], [8.4, -1.2], [8.4, 0], [8.4, 1.2], [8.4, 2.4], [8.4, 3.6]];
+  const onLr = (x, z) => lrPath.findIndex(([px, pz]) => Math.abs(px - x) < 0.1 && Math.abs(pz - z) < 0.1);
+  platform(LR, { layers: 7, ivy: 12, tile: (x, z) => { const k = onLr(x, z); return k === 0 ? tint(0xc8433a, 0.03) : k > 0 ? tint(0xf6ead0, 0.03) : undefined; } });
+  lrPath.forEach(([x, z]) => path.push(new THREE.Vector3(x, LR.top, z)));
+  railRect(LR, { w: [[LR.z0, LR.z1]] });
+  tower(5.2, 0.6, 1.0, LR.top - 0.2, LR.top + 2.0);
+  tower(6.6, 2.0, 1.0, LR.top - 0.2, LR.top + 1.4);
+  addBanner(5.72, LR.top + 1.8, 0.6, 1, 0, 0.38, 0.65);
+  addBanner(6.6, LR.top + 1.2, 2.52, 0, 1, 0.38, 0.65);
+  pegAt(7.2, LR.top, 1.2, 0x2456c4, Math.PI);
   // stairs LR -> courtyard (part of the route)
-  const lrStairs = stairs('x', CH, LR.x0, 0, 0, LR.top, 1.4, { supports: 2, drop: 3 });
-  for (const i of [8, 5, 2]) path.push(new THREE.Vector3(lrStairs[i][0], lrStairs[i][1], 0));
-  courtPath.forEach(([x, z], k) => path.push(new THREE.Vector3(x, 0.06, z)));
+  const lrStairs = stairs('x', CH, 7.6, 3.6, 0, LR.top, 1.1, { supports: 2, floor: LR.top });
+  for (const i of [13, 10, 7, 4, 1]) path.push(new THREE.Vector3(lrStairs[i][0], lrStairs[i][1], 3.6));
+  courtPath.forEach(([x, z]) => path.push(new THREE.Vector3(x, 0.06, z)));
 
-  // =================== UPPER LEFT wing: keep with a teal dome ===================
+  // =================== MID LEDGE (left, below the big stair) ===================
+  const LEDGE = W.LEDGE;
+  platform(LEDGE, { layers: 6, ivy: 10 });
+  railRect(LEDGE, { e: [[1.2, 3.9]], s: [[-7.9, -6.7]], n: [[-8.4, -4.2]] });
+  stairs('x', -CH, -6.0, 3.4, 0, LEDGE.top, 1.0, { supports: 0 });
+  pegAt(-5.6, LEDGE.top, 5.4, 0x2456c4, Math.PI / 2);
+  // colonnade along the ledge's outer edge
+  for (let z = 3.0; z < 6.4; z += 1.1) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.3, 12), mats.plain);
+    col.position.set(-8.15, LEDGE.top + 0.65, z);
+    group.add(col);
+  }
+  B.add(-8.15, LEDGE.top + 1.4, 4.65, 0.36, 0.2, 3.5, tint(pick(CREAM)));
+
+  // =================== UPPER LEFT terrace: tower with a teal dome ===================
   const UL = W.UL;
-  platform(UL, { ivy: 10 });
-  stairs('x', -CH, UL.x1, 0, 0, UL.top, 1.4, { supports: 2, drop: 2.2 });
-  railRect(UL, { e: [[-0.8, 0.8]], n: [[-8.5, -7.3]] });
-  const kx = -9.4, kz = -1.5, kTop = UL.top + 3.2;
+  platform(UL, { layers: 0, ivy: 12 });
+  // the big stair climbs from the courtyard over the ledge up to the terrace
+  stairs('x', -CH, -7.4, 1.9, 0, UL.top, 1.2, { supports: 3, floor: LEDGE.top });
+  brickBox(B, -7.9, 1.9, 1.0, 1.3, LEDGE.top, UL.top - 0.02);
+  B.add(-7.9, UL.top - 0.1, 1.9, 1.0, 0.2, 1.3, tint(pick(CREAM)));
+  railRect(UL, { s: [[-8.4, -7.3]] });
+  const kx = -7.2, kz = -3.0, kTop = UL.top + 3.6;
   tower(kx, kz, 2.0, UL.top - 0.2, kTop, 'none');
   for (const [ox, oz, w, d] of [[1.01, 0, 0.05, 0.26], [0, 1.01, 0.26, 0.05]]) {
     B.add(kx + ox, UL.top + 1.0, kz + oz, w, 0.55, d, dark());
@@ -351,58 +372,66 @@ export function createCastle() {
   group.add(drum, dome, spire);
   addBanner(kx + 1.0, kTop - 0.4, kz, 1, 0, 0.55, 1.0);
   addBanner(kx, kTop - 0.4, kz + 1.0, 0, 1, 0.55, 1.0);
-  // stone archway over the top of the stairs
+  // stone archway on the terrace, with lanterns on top
   for (const s of [-1, 1]) {
-    brickBox(B, -7.75, s * 0.95, 0.45, 0.45, UL.top, UL.top + 1.5);
-    B.add(-7.75, UL.top + 1.55, s * 0.95, 0.55, 0.1, 0.55, tint(0xe2ad48, 0.02));
-    addLantern(-7.75, UL.top + 1.6, s * 0.95);
+    brickBox(B, -5.8 + s * 0.95, -0.6, 0.45, 0.45, UL.top, UL.top + 1.6);
+    B.add(-5.8 + s * 0.95, UL.top + 1.65, -0.6, 0.55, 0.1, 0.55, tint(0xe2ad48, 0.02));
+    addLantern(-5.8 + s * 0.95, UL.top + 1.7, -0.6);
   }
   const arch = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.13, 10, 24, Math.PI), mats.plain);
-  arch.rotation.y = Math.PI / 2;
   arch.scale.z = 1.6;
-  arch.position.set(-7.75, UL.top + 1.5, 0);
+  arch.position.set(-5.8, UL.top + 1.6, -0.6);
   group.add(arch);
-  pegAt(-8.6, UL.top, 1.6, 0x2456c4, Math.PI / 2);
-  B.add(-9.95, UL.top + 0.02, 1.5, 1.5, 0.06, 0.4, tint(0x6a9fb0));
-  const ch1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 0.3), mats.channel);
-  ch1.position.set(-9.95, UL.top + 0.06, 1.5);
+  pegAt(-7.6, UL.top, 0.3, 0x2456c4, Math.PI / 2);
+  pegAt(-5.0, UL.top, -3.2, 0xd42a2a, Math.PI / 4);
+  B.add(-7.8, UL.top + 0.02, -1.0, 1.2, 0.06, 0.4, tint(0x6a9fb0));
+  const ch1 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.3), mats.channel);
+  ch1.position.set(-7.8, UL.top + 0.06, -1.0);
   group.add(ch1);
-  waterfalls.push({ x: UL.x0 - 0.02, y: UL.top + 0.05, z: 1.5, nx: -1, nz: 0, width: 0.3, len: 7.5 });
+  waterfalls.push({ x: UL.x0 - 0.02, y: UL.top + 0.05, z: -1.0, nx: -1, nz: 0, width: 0.3, len: 10 });
+  rockIsland({ x0: UL.x0, x1: UL.x1, z0: UL.z0, z1: UL.z1, top: -1.6, thick: 1.2 }, 5);
 
-  // Bridge behind: UL -> UR, a walkway then stairs (passes behind the courtyard).
-  stairs('z', UL.z0, -8.4, -7.9, UL.top, UL.top, 1.1, { supports: 2, drop: 3 });
-  B.add(-7.9, UL.top - 0.25, -9.0, 1.3, 0.5, 1.3, sand());
-  stairs('x', -7.25, -5.0, -9.0, UL.top, W.UR.top, 1.1, { supports: 1, drop: 3.5 });
-  stairs('x', -5.0, W.UR.x0, -9.0, W.UR.top, W.UR.top, 1.1, { supports: 1, drop: 4 });
-
-  // =================== UPPER RIGHT wing: hall and the ancient tree ===================
+  // =================== UPPER RIGHT: three-storey hall behind the courtyard ===================
   const UR = W.UR;
   platform(UR, { ivy: 12, layers: 7 });
-  stairs('z', -CH, UR.z1, 1.8, 0, UR.top, 1.4, { supports: 2, drop: 3 });
-  railRect(UR, { s: [[1.0, 2.6]], w: [[-9.6, -8.4]] });
-  // two-storey hall: columns below, walled upper floor with battlements
-  const hx = -1.6, hz = -9.3, hw = 2.6, hd = 2.4, up = UR.top + 1.8;
-  for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.8, 12), mats.plain);
-    col.position.set(hx + sx * (hw / 2 - 0.2), UR.top + 0.9, hz + sz * (hd / 2 - 0.2));
+  railRect(UR, { s: [[UR.x0, UR.x1]], w: [[UR.z0, UR.z1]], e: [[-6.6, -4.2]] });
+  const hx0 = -0.4, hx1 = 3.0, hz0 = -8.0, hz1 = -5.0, f1 = 2.4, f2 = 4.8;
+  // ground floor: open colonnade
+  for (const x of [hx0 + 0.2, 0.9, 2.0, hx1 - 0.2]) for (const z of [hz1 - 0.2, hz0 + 0.2]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, f1, 12), mats.plain);
+    col.position.set(x, f1 / 2, z);
     group.add(col);
   }
-  B.add(hx, up + 0.12, hz, hw + 0.1, 0.24, hd + 0.1, tint(0xead7b0));
-  brickRun(B, 'x', hx - hw / 2, hx + hw / 2, hz - hd / 2 + 0.08, up + 0.24, up + 1.2, 0.16);
-  brickRun(B, 'z', hz - hd / 2 + 0.16, hz + hd / 2, hx - hw / 2 + 0.08, up + 0.24, up + 1.2, 0.16);
-  railing('x', hx - hw / 2, hx + hw / 2, hz + hd / 2 - 0.1, up + 0.24, [], false);
-  merlonRing(B, hx, hz, Math.min(hw, hd), up + 1.2);
-  B.add(hx, up + 0.75, hz - hd / 2 + 0.17, 0.3, 0.5, 0.04, dark());
-  addLantern(hx - hw / 2 + 0.1, up + 0.85, hz + hd / 2 - 0.1);
-  addLantern(hx + hw / 2 - 0.1, up + 0.85, hz + hd / 2 - 0.1);
-  addBanner(hx - 0.7, up, hz + hd / 2 + 0.05, 0, 1, 0.42, 0.75);
-  addBanner(hx + 0.7, up, hz + hd / 2 + 0.05, 0, 1, 0.42, 0.75);
-  pegAt(hx, up + 0.24, hz + 0.3, 0xd42a2a, 0);
-  // wooden ladder up to the hall's upper floor
-  for (const s of [-1, 1]) B.add(hx + hw / 2 + 0.2, UR.top + 1.0, hz + 0.5 + s * 0.22, 0.07, 2.1, 0.07, tint(pick(WOOD)));
-  for (let k = 0; k < 6; k++) B.add(hx + hw / 2 + 0.2, UR.top + 0.25 + k * 0.32, hz + 0.5, 0.05, 0.05, 0.44, tint(pick(WOOD)));
+  brickRun(B, 'x', hx0, hx1, hz0 + 0.08, 0, f1, 0.16);
+  B.add((hx0 + hx1) / 2, f1 + 0.12, (hz0 + hz1) / 2, hx1 - hx0 + 0.2, 0.24, hz1 - hz0 + 0.2, tint(0xead7b0));
+  // first floor: walls with dark arched windows, open front with a railing
+  brickRun(B, 'x', hx0, hx1, hz0 + 0.08, f1 + 0.24, f2, 0.16);
+  brickRun(B, 'z', hz0 + 0.16, hz1, hx1 - 0.08, f1 + 0.24, f2, 0.16);
+  brickRun(B, 'z', hz0 + 0.16, hz1 - 1.2, hx0 + 0.08, f1 + 0.24, f2, 0.16);
+  for (const z of [-7.2, -6.0]) B.add(hx1 + 0.01, f1 + 1.3, z, 0.04, 0.7, 0.36, dark());
+  railing('x', hx0, hx1, hz1 - 0.1, f1 + 0.24, [], false);
+  B.add((hx0 + hx1) / 2, f2 + 0.12, -6.6, hx1 - hx0 + 0.2, 0.24, 3.0, tint(0xead7b0));
+  // roof terrace with battlements and a small corner tower
+  railing('x', hx0, hx1, hz1 - 0.1 - 0.4, f2 + 0.24, [], false);
+  merlonRing(B, 2.4, -7.4, 1.2, f2 + 2.4);
+  brickBox(B, 2.4, -7.4, 1.2, 1.2, f2 + 0.24, f2 + 2.4);
+  B.add(3.01, f2 + 1.3, -7.4, 0.04, 0.5, 0.2, dark());
+  // wooden awnings and a balcony
+  for (const x of [0.4, 2.0]) B.add(x, f2 - 0.05, hz1 + 0.25, 1.1, 0.08, 0.6, tint(pick(WOOD)));
+  B.add(hx1 + 0.4, f1 + 0.3, -6.6, 0.8, 0.12, 1.4, tint(pick(WOOD)));
+  addLantern(hx0 + 0.1, f1 + 0.7, hz1 - 0.1);
+  addLantern(hx1 - 0.1, f1 + 0.7, hz1 - 0.1);
+  addLantern(hx0 + 0.1, f2 + 0.7, hz1 - 0.5);
+  addBanner(0.6, f2 - 0.2, hz1 + 0.06, 0, 1, 0.42, 0.75);
+  addBanner(hx1 + 0.06, f2 - 0.2, -5.6, 1, 0, 0.42, 0.75);
+  pegAt(1.2, f2 + 0.24, -6.6, 0xd42a2a, 0);
+  pegAt(2.0, f1 + 0.24, -6.0, 0x2456c4, 0);
+  // stairs from the ground up to the first floor, then a ladder to the roof terrace
+  stairs('z', -4.5, -7.6, -0.8, 0, f1, 0.7, { supports: 0 });
+  for (const s of [-1, 1]) B.add(hx0 - 0.15, f2 - 1.1, -5.6 + s * 0.22, 0.07, 2.5, 0.07, tint(pick(WOOD)));
+  for (let k = 0; k < 7; k++) B.add(hx0 - 0.15, f1 + 0.35 + k * 0.32, -5.6, 0.05, 0.05, 0.44, tint(pick(WOOD)));
   // the ancient tree: twisted double trunk, branches, roots draping over the edge, big canopy
-  const tx = 1.3, tz = -9.6, t0 = UR.top;
+  const tx = 3.6, tz = -5.4, t0 = 0; // grows at the hall's right side, roots over the edge
   const twist = (phase, r) => new THREE.CatmullRomCurve3(Array.from({ length: 7 }, (_, k) => {
     const a = phase + k * 0.9, h = k * 0.62;
     return new THREE.Vector3(tx + Math.cos(a) * r * (1 - k * 0.08), t0 + h, tz + Math.sin(a) * r * (1 - k * 0.08));
@@ -413,7 +442,7 @@ export function createCastle() {
   }
   const branchEnds = [];
   for (let k = 0; k < 5; k++) {
-    const a = k * 1.3 + 0.4, len = range(1.4, 2.0), sy = t0 + 2.8 + k * 0.25;
+    const a = k * 1.3 + 0.4, len = range(0.9, 1.4), sy = t0 + 2.8 + k * 0.25;
     const end = new THREE.Vector3(tx + Math.cos(a) * len, sy + range(0.7, 1.3), tz + Math.sin(a) * len);
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(tx, sy, tz),
       new THREE.Vector3(tx + Math.cos(a) * len * 0.5, sy + 0.2, tz + Math.sin(a) * len * 0.5), end);
@@ -422,26 +451,26 @@ export function createCastle() {
   }
   for (let k = 0; k < 6; k++) { // roots
     const a = k * 1.05 + 0.2, ex = tx + Math.cos(a) * 1.6, ez = tz + Math.sin(a) * 1.4;
-    const overEdge = ez < UR.z0 + 0.3 || ex > UR.x1 - 0.3;
+    const overEdge = ex > CH - 0.3;
     const pts = [new THREE.Vector3(tx, t0 + 0.4, tz), new THREE.Vector3(tx + Math.cos(a) * 0.8, t0 + 0.05, tz + Math.sin(a) * 0.7),
       new THREE.Vector3(ex, t0 + 0.02, ez)];
     if (overEdge) pts.push(new THREE.Vector3(ex + Math.cos(a) * 0.3, t0 - 1.2, ez + Math.sin(a) * 0.3));
     group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.07, 6), mats.bark));
   }
   for (const e of [...branchEnds, new THREE.Vector3(tx, t0 + 4.4, tz)]) {
-    for (let i = 0; i < 9; i++) leaves.push({ x: e.x + range(-0.7, 0.7), y: e.y + range(-0.3, 0.6), z: e.z + range(-0.7, 0.7),
-      s: range(0.55, 0.85), c: tint(pick([0x5f9a35, 0x6fae3c, 0x4f8a2e, 0x7dba45]), 0.08) });
+    for (let i = 0; i < 8; i++) leaves.push({ x: e.x + range(-0.55, 0.55), y: e.y + range(-0.3, 0.5), z: e.z + range(-0.55, 0.55),
+      s: range(0.45, 0.7), c: tint(pick([0x5f9a35, 0x6fae3c, 0x4f8a2e, 0x7dba45]), 0.08) });
   }
   for (let k = 0; k < 6; k++) strand(tx + range(-1.6, 1.6), t0 + 3.2, tz + range(-1.2, 1.2), 0, 0, range(0.8, 1.6)); // hanging vines
-  B.add(UR.x1 - 0.6, UR.top + 0.02, -9.0, 1.2, 0.06, 0.4, tint(0x6a9fb0));
+  B.add(3.6, 0.02, -1.6, 1.2, 0.06, 0.4, tint(0x6a9fb0));
   const ch2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.3), mats.channel);
-  ch2.position.set(UR.x1 - 0.6, UR.top + 0.06, -9.0);
+  ch2.position.set(3.6, 0.06, -1.6);
   group.add(ch2);
-  waterfalls.push({ x: UR.x1 + 0.02, y: UR.top + 0.05, z: -9.0, nx: 1, nz: 0, width: 0.3, len: 8 });
+  waterfalls.push({ x: CH + 0.02, y: 0.05, z: -1.6, nx: 1, nz: 0, width: 0.3, len: 8 });
 
   // =================== LOWER LEFT wing: lily pond, small tower ===================
   const LL = W.LL;
-  const pool = { x0: -0.6, x1: 1.8, z0: 8.367, z1: LL.z1, y: LL.top - 0.14 };
+  const pool = { x0: -4.8, x1: LL.x1, z0: 7.8, z1: LL.z1, y: LL.top - 0.14 };
   const inPool = (x, z) => x > pool.x0 && x < pool.x1 && z > pool.z0 && z < pool.z1;
   platform(LL, { tile: (x, z) => (inPool(x, z) ? null : undefined), ivy: 10 });
   B.add((pool.x0 + pool.x1) / 2, LL.top - 0.6, (pool.z0 + pool.z1) / 2, pool.x1 - pool.x0, 0.2, pool.z1 - pool.z0, tint(0x2e5a5a, 0.02));
@@ -449,20 +478,14 @@ export function createCastle() {
     B.add((pool.x0 + pool.x1) / 2, LL.top + 0.02, s ? pool.z1 - 0.1 : pool.z0 + 0.1, pool.x1 - pool.x0, 0.14, 0.2, tint(pick(CREAM)));
     B.add(s ? pool.x1 - 0.1 : pool.x0 + 0.1, LL.top + 0.02, (pool.z0 + pool.z1) / 2, 0.2, 0.14, pool.z1 - pool.z0 - 0.4, tint(pick(CREAM)));
   }
-  stairs('z', CH, LL.z0, -1.8, 0, LL.top, 1.4, { supports: 1, drop: 2.5 });
-  railRect(LL, { n: [[-2.6, -1.0]], e: [[8.4, 9.6]], s: [[-0.7, 1.9]] });
-  tower(-2.1, 9.9, 1.2, LL.top - 0.2, LL.top + 1.8);
-  addBanner(-2.1, LL.top + 1.6, 10.52, 0, 1, 0.42, 0.7);
-  pegAt(-0.9, LL.top, 7.9, 0xd42a2a, Math.PI);
-  pegAt(-2.1, LL.top, 8.4, 0x2456c4, Math.PI / 4);
-  waterfalls.push({ x: 0.6, y: LL.top - 0.02, z: LL.z1 + 0.02, nx: 0, nz: 1, width: 0.9, len: 6.5 });
-
-  // Wooden bridge in front: LL -> LR (walkway, corner, steps down, walkway).
-  stairs('x', LL.x1, 8.4, 9.0, LL.top, LL.top, 1.0, { wood: true, supports: 2, drop: 2 });
-  B.add(8.95, LL.top - 0.25, 9.0, 1.2, 0.5, 1.2, tint(pick(WOOD)));
-  stairs('z', 8.4, 6.8, 8.95, LL.top, LR.top, 1.0, { wood: true, supports: 1, drop: 2 });
-  stairs('z', 6.8, LR.z1, 8.95, LR.top, LR.top, 1.0, { wood: true, supports: 1, drop: 2 });
-  pegAt(8.95, LR.top, 4.6, 0x2456c4, 0);
+  // stairs down from the mid ledge to this island
+  stairs('z', LEDGE.z1, 9.6, -7.3, LEDGE.top, LL.top, 1.1, { supports: 2, floor: LL.top });
+  railRect(LL, { n: [[-7.9, -6.7]], s: [[-4.8, -2.4]], e: [[7.6, 10.2]] });
+  tower(-5.6, 9.5, 1.1, LL.top - 0.2, LL.top + 1.8);
+  addBanner(-5.6, LL.top + 1.6, 10.07, 0, 1, 0.4, 0.68);
+  pegAt(-5.4, LL.top, 7.3, 0xd42a2a, Math.PI);
+  pegAt(-3.0, LL.top, 7.2, 0x2456c4, Math.PI / 4);
+  waterfalls.push({ x: -3.6, y: LL.top - 0.02, z: LL.z1 + 0.02, nx: 0, nz: 1, width: 0.9, len: 6.5 });
 
   // =================== Build the instanced meshes ===================
   // Escher-like clusters of tall stone columns fill the two open side corners.
@@ -484,8 +507,8 @@ export function createCastle() {
     rockIsland({ x0: cx - 1.4, x1: cx + 1.4, z0: cz - 1.4, z1: cz + 1.4, top: yBottom + 0.6, thick: 0.6 }, 4);
     return best;
   }
-  columnCluster(-7.7, 6.9, 1.2, -4.5);
-  const rc = columnCluster(7.7, -6.9, 3.0, -3.5);
+  columnCluster(-9.9, -5.6, 6.5, -3.0);
+  const rc = columnCluster(6.4, -6.2, 2.0, -5.5);
   waterfalls.push({ x: rc[0], y: rc[1] + 0.1, z: rc[2] + 0.45, nx: 0, nz: 1, width: 0.28, len: 7 });
 
   // =================== Build the instanced meshes ===================
