@@ -20,18 +20,24 @@ Click the giant ivory dice on the centre pedestal, or wait about 8 s. It leaps u
 - `js/castle.js`: all architecture; roughly 4,000 rounded blocks in one InstancedMesh.
 - `js/nature.js`: clouds and cloud sea, sky lanterns, pond decoration, waterfalls, fireflies.
 - `js/dice.js`, `js/peg.js`, `js/game.js`: dice, knight pegs, game rules.
+- `js/splash.js`: droplet bursts where the peg lands (a pool of 160 points; golden burst at the goal).
 - `js/water.js`: reflective pond shader (waves, ripple rings, fresnel, glint).
 - `js/sky.js`: sky dome, sun, moon, stars, lights and the 2-minute day-night cycle.
 - `js/util.js`: seeded random, easing, block builder, GLSL noise.
 
 Everything is generated in code. There are no images, textures, models, sounds or network requests.
 
+## Wind and splashes (Phase 2)
+- `main.js` computes one gust value (0 calm to 1 strong) each frame. It drives the pond waves (bigger, with extra choppy waves running downwind), the lanterns (pushed downwind and leaning), the banners (flap harder and faster), the clouds (drift faster) and the splash droplets.
+- Every hop throws up a small burst of droplets; the last hop of a move is bigger and reaching the pedestal gives a golden burst.
+
 ## Test hooks
 - `?phase=0..1` sets the starting time of day (0.25 noon, 0.5 sunset, 0.75 midnight). The default is 0.28.
 - `?still=S` simulates S seconds, renders one frame and stops. It is used for screenshots without a GPU.
 
 ## Known problems
-- The `./three` folder is the official three.js r170 npm package. Unused third-party files were removed because the project's linter rejected them: `examples/jsm/animation/MMDPhysics.js` and the whole `examples/jsm/libs/` folder. Nothing in this scene uses them. If you copy in your own original `./three` folder instead, it works the same.
+- Phase 2 was checked only with software-rendered still frames (`shots/phase2_wind.png`). The splash and wind motion have not been watched live, and the frame rate was not re-measured after adding them.
+- The `./three` folder is the official three.js r170 npm package. Unused third-party files were removed because the project's linter rejected them: `examples/jsm/animation/MMDPhysics.js`, `examples/jsm/exporters/DRACOExporter.js`, `examples/jsm/loaders/3DMLoader.js` and the whole `examples/jsm/libs/` folder. Nothing in this scene uses them. If you copy in your own original `./three` folder instead, it works the same.
 - `../shot.sh` and a GPU were not available in this environment. Screenshots in `./shots` were taken in software-rendered headless Chrome, so the real 1920x1080 frame rate on an M-series Mac has not been measured. The pixel ratio is capped at 1.25 and drops automatically if the frame rate falls below 40 fps.
 - Banner cloth is animated on the CPU each frame. This is cheap for about 15 banners.
 - The camera drift slowly circles the castle, so after a few minutes the view shows its other sides.

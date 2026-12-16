@@ -2,7 +2,7 @@
 // thrown it leaps up, tumbles, lands back on the pedestal showing the rolled face and glows.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { smoothstep, easeInOut, easeOutCubic, lerp } from './util.js';
+import { smoothstep, easeOutCubic } from './util.js';
 
 const SIZE = 1.55;
 // Which face normal carries which value (opposite faces add up to 7).

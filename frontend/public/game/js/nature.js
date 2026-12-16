@@ -255,7 +255,7 @@ export function createNature(scene, castle) {
   // ---------- Per-frame animation ----------
   let rippleTimer = 0;
   const night = new THREE.Color(0.32, 0.36, 0.52), dayC = new THREE.Color(1, 1, 1);
-  function update(dt, t, env, water) {
+  function update(dt, t, env, water, wind = 0.2) {
     lanternMat.emissiveIntensity = 1.4 + 2.6 * env.night;
     castle.glowMaterial.emissiveIntensity = 1.2 + 2.8 * env.night;
     for (const l of lights) l.intensity = l.userData.k * (2 + 7 * env.night) * (0.92 + 0.08 * Math.sin(t * 7 + l.id));
@@ -271,7 +271,7 @@ export function createNature(scene, castle) {
     flyMat.uniforms.scale.value = window.innerHeight / 1080;
 
     // Clouds drift slowly sideways and wrap around.
-    clouds.forEach((c) => { c.x += c.speed * dt; if (c.x > 34) c.x = -34; });
+    clouds.forEach((c) => { c.x += c.speed * (1 + 3 * wind) * dt; if (c.x > 34) c.x = -34; });
     puffs.forEach((p, i) => {
       const c = clouds[p.ci];
       o.position.set(c.x + p.ox, c.y + p.oy + Math.sin(t * 0.3 + p.ci) * 0.15, c.z + p.oz);
@@ -293,9 +293,16 @@ export function createNature(scene, castle) {
     });
     padMesh.instanceMatrix.needsUpdate = true;
     floaters.forEach((f) => {
-      if (f.water) f.l.position.set(f.x + Math.sin(t * 0.25 + f.phase) * 0.1, f.y + Math.sin(t * 1.2 + f.phase) * 0.01, f.z);
-      else f.l.position.set(f.x + Math.sin(t * 0.13 + f.phase) * 0.8, f.y + Math.sin(t * 0.5 + f.phase) * 0.6, f.z + Math.cos(t * 0.11 + f.phase) * 0.8);
-      f.l.rotation.set(Math.sin(t * 0.7 + f.phase) * 0.06, t * 0.15 + f.phase, Math.cos(t * 0.8 + f.phase) * 0.06);
+      // Gusts push every lantern downwind (+x) and lean it over; f.push lags a little so it eases.
+      f.push = (f.push ?? wind) + (wind - (f.push ?? wind)) * Math.min(1, dt * 1.5);
+      const sway = 1 + 2 * f.push;
+      if (f.water) {
+        f.l.position.set(f.x + Math.sin(t * 0.25 + f.phase) * 0.1 + f.push * 0.3, f.y + Math.sin(t * 1.2 + f.phase) * 0.01 * sway, f.z);
+        f.l.rotation.set(Math.sin(t * 0.7 + f.phase) * 0.04 * sway, f.phase, -f.push * 0.22 + Math.cos(t * 1.9 + f.phase) * 0.04 * sway);
+      } else {
+        f.l.position.set(f.x + Math.sin(t * 0.13 + f.phase) * 0.8 + f.push * 1.6, f.y + Math.sin(t * 0.5 + f.phase) * 0.6, f.z + Math.cos(t * 0.11 + f.phase) * 0.8);
+        f.l.rotation.set(Math.sin(t * 0.7 + f.phase) * 0.06 * sway, f.phase, -f.push * 0.38 + Math.cos(t * 1.6 + f.phase) * 0.07 * sway);
+      }
     });
 
     // Pads, lanterns and the overflow keep making ripple rings on the pond.

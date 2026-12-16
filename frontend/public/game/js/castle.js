@@ -622,16 +622,18 @@ export function createCastle() {
 
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
-  function update(t) {
+  // wind: gust strength 0..1; wt: wind clock (runs faster in gusts) so banners flap harder.
+  function update(t, wind = 0.2, wt = t) {
+    const flap = 0.5 + 1.9 * wind;
     for (const b of banners) {
       const pos = b.geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const by = b.base[i * 3 + 1], bx = b.base[i * 3];
-        pos.setZ(i, Math.sin(t * 2.1 + by * 5 + bx * 3 + b.phase) * 0.045 * (-by / b.h));
+        pos.setZ(i, (Math.sin(wt * 2.1 + by * 5 + bx * 3 + b.phase) * 0.045 + 0.05 * wind) * flap * (-by / b.h));
       }
       pos.needsUpdate = true;
       b.geo.computeVertexNormals();
-      b.em.position.z = Math.sin(t * 2.1 - b.h * 2.4 + b.phase) * 0.022 + 0.045;
+      b.em.position.z = (Math.sin(wt * 2.1 - b.h * 2.4 + b.phase) * 0.022 + 0.025 * wind) * flap + 0.045;
     }
     fragments.forEach((f, i) => {
       d.position.set(f.x, f.y + Math.sin(t * 0.6 + f.phase) * 0.18, f.z);

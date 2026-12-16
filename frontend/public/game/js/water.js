@@ -12,6 +12,8 @@ const WaterShader = {
     tDiffuse: { value: null },
     textureMatrix: { value: null },
     time: { value: 0 },
+    wind: { value: 0 },      // gust strength 0..1
+    windTime: { value: 0 },  // clock that runs faster during gusts
     sunDir: { value: new THREE.Vector3(0, 1, 0) },
     sunColor: { value: new THREE.Color(1, 1, 1) },
     deepColor: { value: new THREE.Color(0x0e3b4a) },
@@ -35,7 +37,7 @@ const WaterShader = {
   fragmentShader: /* glsl */`
     uniform vec3 color;
     uniform sampler2D tDiffuse;
-    uniform float time;
+    uniform float time, wind, windTime;
     uniform vec3 sunDir, sunColor, deepColor, shallowColor;
     uniform vec4 ripples[${MAX_RIPPLES}];
     varying vec4 vUv;
@@ -54,6 +56,11 @@ const WaterShader = {
       g += wave(p, normalize(vec2(-0.4, 1.0)), 0.014, 1.9, 1.3);
       g += wave(p, normalize(vec2(0.7, -0.7)), 0.006, 4.3, 2.4);
       g += wave(p, normalize(vec2(-0.9, -0.2)), 0.004, 6.1, 3.1);
+      g *= 1.0 + 1.6 * wind;
+      // Gusts add short choppy waves that run downwind (+x), the way the lanterns lean.
+      vec2 wd = normalize(vec2(1.0, 0.25));
+      g += wind * 0.010 * 7.5 * cos(dot(wd, p) * 7.5 - windTime * 3.0) * wd;
+      g += wind * 0.006 * 12.0 * cos(dot(wd.yx * vec2(-0.6, 1.0) + wd, p) * 12.0 - windTime * 4.2) * wd;
       for (int i = 0; i < ${MAX_RIPPLES}; i++) {
         vec4 r = ripples[i];
         float age = time - r.z;

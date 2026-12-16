@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const AUTO_THROW = 8;   // seconds without a click before the dice throws itself
 const HOP = 0.36;       // seconds per square
 
-export function createGame({ dice, peg, path, onFanfare }) {
+export function createGame({ dice, peg, path, onFanfare, onLand }) {
   const s = { state: 'waiting', idle: AUTO_THROW - 3.5, index: 0, steps: 0, t: 0, from: new THREE.Vector3(), to: new THREE.Vector3() };
   peg.position.copy(path[0]);
   peg.rotation.y = -Math.PI / 2;
@@ -51,6 +51,7 @@ export function createGame({ dice, peg, path, onFanfare }) {
       inner.scale.set(2 - squash, squash, 2 - squash);
       if (u >= 1) {
         s.index++; s.steps--;
+        onLand?.(path[s.index], s.steps === 0);
         if (s.steps > 0) nextHop();
         else if (s.index === path.length - 1) { s.state = 'celebrate'; s.t = 0; onFanfare?.(); }
         else { s.state = 'waiting'; s.idle = 0; inner.scale.set(1, 1, 1); }
@@ -74,6 +75,7 @@ export function createGame({ dice, peg, path, onFanfare }) {
       faceTarget = -Math.PI / 2;
       if (u >= 1) {
         s.index = 0; s.state = 'waiting'; s.idle = AUTO_THROW - 2.5;
+        onLand?.(path[0], true);
       }
     }
   }

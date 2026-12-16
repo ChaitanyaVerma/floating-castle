@@ -14,6 +14,7 @@ import { createWater } from './water.js';
 import { createSky, DAY_LENGTH } from './sky.js';
 import { createNature } from './nature.js';
 import { createGame } from './game.js';
+import { createSplash } from './splash.js';
 import { clamp, smoothstep } from './util.js';
 
 // ---------- Renderer ----------
@@ -64,7 +65,22 @@ daisLight.position.set(0, board.pedestalTop + 4.5, 1.0);
 scene.add(daisLight);
 let fanfare = 0;
 
-const game = createGame({ dice, peg, path: board.pathPoints, onFanfare: () => { fanfare = 1; } });
+// Droplets burst up wherever the peg lands (bigger on its last hop, golden at the goal).
+const splash = createSplash();
+scene.add(splash.points);
+const game = createGame({
+  dice, peg, path: board.pathPoints,
+  onFanfare: () => { fanfare = 1; splash.burst(peg.position, 0xffd76a, 60, 1.7); },
+  onLand: (p, last) => splash.burst(p, 0xa8dcff, last ? 28 : 14, last ? 1.25 : 0.8),
+});
+
+// Wind: one shared gust value (0 calm .. 1 strong) drives the water, lanterns, banners and
+// clouds together. windClock runs faster during gusts so motion speeds up without jumping.
+let windClock = 0;
+function windAt(t) {
+  const g = 0.5 + 0.5 * Math.sin(t * 0.29 + Math.sin(t * 0.11) * 1.7);
+  return 0.12 + 0.88 * g * g * g;
+}
 
 // ---------- Camera + controls: slow automatic drift that resumes after the viewer lets go ----------
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -159,9 +175,14 @@ function frame(dt, t, draw = true) {
   const phase = (startPhase + t / DAY_LENGTH) % 1;
 
   const env = sky.update(phase, t, water);
+  const wind = windAt(t);
+  windClock += dt * (1 + 2.2 * wind);
   water.uniforms.time.value = t;
-  decor.update(dt, t, env, water);
-  board.update(t);
+  water.uniforms.wind.value = wind;
+  water.uniforms.windTime.value = windClock;
+  decor.update(dt, t, env, water, wind);
+  board.update(t, wind, windClock);
+  splash.update(dt, wind);
   dice.update(dt, t);
   game.update(dt, t);
 

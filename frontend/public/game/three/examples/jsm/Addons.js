@@ -36,7 +36,6 @@ export * from './effects/StereoEffect.js';
 export * from './environments/DebugEnvironment.js';
 export * from './environments/RoomEnvironment.js';
 
-export * from './exporters/DRACOExporter.js';
 export * from './exporters/EXRExporter.js';
 export * from './exporters/GLTFExporter.js';
 export * from './exporters/KTX2Exporter.js';
@@ -81,7 +80,6 @@ export * from './lines/LineSegmentsGeometry.js';
 export * from './lines/Wireframe.js';
 export * from './lines/WireframeGeometry2.js';
 
-export * from './loaders/3DMLoader.js';
 export * from './loaders/3MFLoader.js';
 export * from './loaders/AMFLoader.js';
 export * from './loaders/BVHLoader.js';
